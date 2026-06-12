@@ -51,7 +51,7 @@
 
 ```bash
 # 1. 克隆项目
-git clone https://github.com/你的用户名/tg-contact-bot.git
+git clone https://github.com/PaopaoSugar/tg-contact-bot.git
 cd tg-contact-bot
 
 # 2. 配置环境
@@ -61,7 +61,7 @@ BOT_TOKEN=Bot Token
 ADMIN_IDS=Telegram ID
 WEB_USERNAME=登录账户
 WEB_PASSWORD=登录密码
-SECRET_KEY=xxxxxxxxx
+SECRET_KEY=随意，复杂点更好
 DATABASE_URL=sqlite:///data/bot.db
 WEB_HOST=0.0.0.0
 WEB_PORT=5000
