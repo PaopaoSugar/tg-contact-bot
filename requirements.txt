@@ -1,0 +1,22 @@
+# Bot 框架
+aiogram==3.13.1
+aiohttp==3.10.5
+
+# Web 框架
+Flask==3.0.3
+Flask-Login==0.6.3
+Flask-CORS==4.0.1
+
+# 数据库
+SQLAlchemy==2.0.35
+aiosqlite==0.20.0
+
+# 工具库
+python-dotenv==1.0.1
+python-dateutil==2.9.0
+
+# 密码加密
+werkzeug==3.0.4
+
+# 异步任务
+asyncio==3.4.3

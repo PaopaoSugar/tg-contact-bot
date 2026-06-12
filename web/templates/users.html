@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}用户管理 - TG Contact Bot{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-people"></i> 用户管理</h2>
+    <button class="btn btn-outline-secondary" onclick="loadUsers()">
+        <i class="bi bi-arrow-clockwise"></i> 刷新
+    </button>
+</div>
+
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Telegram ID</th>
+                    <th>用户名</th>
+                    <th>姓名</th>
+                    <th>消息数</th>
+                    <th>状态</th>
+                    <th>注册时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="userTableBody">
+                <tr>
+                    <td colspan="8" class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 加载用户列表
+async function loadUsers() {
+    try {
+        const response = await axios.get('/api/users');
+        const users = response.data.data;
+
+        const tbody = document.getElementById('userTableBody');
+
+        if (users.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted">暂无用户</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = users.map(u => {
+            const fullName = [u.first_name, u.last_name].filter(Boolean).join(' ') || '未知';
+            const username = u.username ? `@${u.username}` : '-';
+
+            return `
+                <tr>
+                    <td>${u.id}</td>
+                    <td><code>${u.telegram_id}</code></td>
+                    <td>${username}</td>
+                    <td>${fullName}</td>
+                    <td><span class="badge bg-info">${u.message_count || 0}</span></td>
+                    <td>
+                        <span class="badge ${u.is_blocked ? 'bg-danger' : 'bg-success'}">
+                            ${u.is_blocked ? '已拉黑' : '正常'}
+                        </span>
+                    </td>
+                    <td>
+                        <small>${new Date(u.created_at).toLocaleString('zh-CN')}</small>
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-${u.is_blocked ? 'success' : 'warning'} btn-action"
+                                onclick="toggleBlock(${u.telegram_id}, ${!u.is_blocked})">
+                            <i class="bi bi-${u.is_blocked ? 'check-circle' : 'ban'}"></i>
+                            ${u.is_blocked ? '解除拉黑' : '拉黑'}
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+    } catch (error) {
+        console.error('加载失败:', error);
+        showAlert('加载失败: ' + error.message, 'danger');
+    }
+}
+
+// 拉黑/解除拉黑用户
+async function toggleBlock(telegramId, isBlocked) {
+    const action = isBlocked ? '拉黑' : '解除拉黑';
+
+    if (!confirm(`确定要${action}这个用户吗？`)) {
+        return;
+    }
+
+    try {
+        await axios.post(`/api/users/${telegramId}/block`, { is_blocked: isBlocked });
+        showAlert(`${action}成功`, 'success');
+        loadUsers();
+    } catch (error) {
+        showAlert(`${action}失败: ` + (error.response?.data?.message || error.message), 'danger');
+    }
+}
+
+// 显示提示
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+
+    const content = document.querySelector('.main-content');
+    content.insertBefore(alertDiv, content.firstChild);
+
+    setTimeout(() => alertDiv.remove(), 3000);
+}
+
+// 页面加载时获取数据
+document.addEventListener('DOMContentLoaded', loadUsers);
+</script>
+{% endblock %}

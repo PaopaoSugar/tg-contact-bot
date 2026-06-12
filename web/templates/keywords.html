@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}关键词管理 - TG Contact Bot{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="bi bi-funnel"></i> 关键词管理</h2>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addKeywordModal">
+        <i class="bi bi-plus-circle"></i> 添加关键词
+    </button>
+</div>
+
+<div class="card table-card">
+    <div class="table-responsive">
+        <table class="table table-hover">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>关键词</th>
+                    <th>状态</th>
+                    <th>命中次数</th>
+                    <th>创建时间</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody id="keywordTableBody">
+                <tr>
+                    <td colspan="6" class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">加载中...</span>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- 添加关键词模态框 -->
+<div class="modal fade" id="addKeywordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="bi bi-plus-circle"></i> 添加关键词</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="addKeywordForm">
+                    <div class="mb-3">
+                        <label class="form-label">关键词</label>
+                        <input type="text" class="form-control" id="keywordInput" placeholder="请输入要过滤的关键词" required>
+                        <small class="text-muted">输入后，包含该关键词的消息将被自动拦截</small>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" onclick="addKeyword()">添加</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// 加载关键词列表
+async function loadKeywords() {
+    try {
+        const response = await axios.get('/api/keywords');
+        const keywords = response.data.data;
+
+        const tbody = document.getElementById('keywordTableBody');
+
+        if (keywords.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">暂无关键词</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = keywords.map(k => `
+            <tr>
+                <td>${k.id}</td>
+                <td><strong>${k.keyword}</strong></td>
+                <td>
+                    <span class="badge ${k.is_active ? 'bg-success' : 'bg-secondary'}">
+                        ${k.is_active ? '启用' : '禁用'}
+                    </span>
+                </td>
+                <td><span class="badge bg-info">${k.hit_count}</span></td>
+                <td>${new Date(k.created_at).toLocaleString('zh-CN')}</td>
+                <td>
+                    <button class="btn btn-sm btn-${k.is_active ? 'warning' : 'success'} btn-action"
+                            onclick="toggleKeyword(${k.id}, ${!k.is_active})">
+                        <i class="bi bi-${k.is_active ? 'pause' : 'play'}-circle"></i>
+                        ${k.is_active ? '禁用' : '启用'}
+                    </button>
+                    <button class="btn btn-sm btn-danger btn-action" onclick="deleteKeyword(${k.id})">
+                        <i class="bi bi-trash"></i> 删除
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    } catch (error) {
+        console.error('加载失败:', error);
+        showAlert('加载失败: ' + error.message, 'danger');
+    }
+}
+
+// 添加关键词
+async function addKeyword() {
+    const keyword = document.getElementById('keywordInput').value.trim();
+
+    if (!keyword) {
+        showAlert('请输入关键词', 'warning');
+        return;
+    }
+
+    try {
+        await axios.post('/api/keywords', { keyword });
+        showAlert('添加成功', 'success');
+
+        // 关闭模态框
+        const modal = bootstrap.Modal.getInstance(document.getElementById('addKeywordModal'));
+        modal.hide();
+
+        // 清空输入
+        document.getElementById('keywordInput').value = '';
+
+        // 重新加载列表
+        loadKeywords();
+    } catch (error) {
+        showAlert('添加失败: ' + (error.response?.data?.message || error.message), 'danger');
+    }
+}
+
+// 切换关键词状态
+async function toggleKeyword(id, isActive) {
+    try {
+        await axios.put(`/api/keywords/${id}`, { is_active: isActive });
+        showAlert('操作成功', 'success');
+        loadKeywords();
+    } catch (error) {
+        showAlert('操作失败: ' + (error.response?.data?.message || error.message), 'danger');
+    }
+}
+
+// 删除关键词
+async function deleteKeyword(id) {
+    if (!confirm('确定要删除这个关键词吗？')) {
+        return;
+    }
+
+    try {
+        await axios.delete(`/api/keywords/${id}`);
+        showAlert('删除成功', 'success');
+        loadKeywords();
+    } catch (error) {
+        showAlert('删除失败: ' + (error.response?.data?.message || error.message), 'danger');
+    }
+}
+
+// 显示提示
+function showAlert(message, type) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+
+    const content = document.querySelector('.main-content');
+    content.insertBefore(alertDiv, content.firstChild);
+
+    setTimeout(() => alertDiv.remove(), 3000);
+}
+
+// 页面加载时获取数据
+document.addEventListener('DOMContentLoaded', loadKeywords);
+</script>
+{% endblock %}
