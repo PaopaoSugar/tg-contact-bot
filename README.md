@@ -56,7 +56,17 @@ cd tg-contact-bot
 
 # 2. 配置环境
 cp .env.example .env
-nano .env  # 填入 BOT_TOKEN 和 ADMIN_IDS
+
+BOT_TOKEN=Bot Token
+ADMIN_IDS=Telegram ID
+WEB_USERNAME=登录账户
+WEB_PASSWORD=登录密码
+SECRET_KEY=xxxxxxxxx
+DATABASE_URL=sqlite:///data/bot.db
+WEB_HOST=0.0.0.0
+WEB_PORT=5000
+
+nano .env
 
 # 3. 启动服务
 docker-compose up -d
